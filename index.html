@@ -1,0 +1,748 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>دارجة Story Reader</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;1,400&family=IBM+Plex+Mono:wght@400;500&family=Noto+Naskh+Arabic:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0d0f14;
+    --surface: #141720;
+    --card: #1a1e2a;
+    --border: #252b3b;
+    --gold: #c9a84c;
+    --gold-dim: #8a6e2e;
+    --teal: #3ecfb0;
+    --teal-dim: #1d7d69;
+    --rose: #e07070;
+    --text: #e8e4d8;
+    --muted: #7a7e8a;
+    --arabic-font: 'Noto Naskh Arabic', serif;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'IBM Plex Mono', monospace;
+    min-height: 100vh;
+    padding: 0;
+  }
+
+  /* Header */
+  header {
+    background: linear-gradient(135deg, #0d0f14 0%, #141a24 100%);
+    border-bottom: 1px solid var(--border);
+    padding: 20px 24px 16px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+
+  .header-inner {
+    max-width: 800px;
+    margin: 0 auto;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+
+  .logo {
+    font-family: 'Noto Naskh Arabic', serif;
+    font-size: 28px;
+    color: var(--gold);
+    line-height: 1;
+  }
+
+  .title-block h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--text);
+    letter-spacing: 0.02em;
+  }
+
+  .title-block p {
+    font-size: 10px;
+    color: var(--muted);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    margin-top: 2px;
+  }
+
+  /* Main layout */
+  main {
+    max-width: 800px;
+    margin: 0 auto;
+    padding: 28px 20px 60px;
+  }
+
+  /* Input zone */
+  .input-zone {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px;
+    margin-bottom: 28px;
+  }
+
+  .input-zone label {
+    display: block;
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--gold);
+    margin-bottom: 10px;
+  }
+
+  textarea {
+    width: 100%;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text);
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 13px;
+    line-height: 1.7;
+    padding: 14px;
+    resize: vertical;
+    min-height: 120px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+
+  textarea:focus { border-color: var(--gold-dim); }
+  textarea::placeholder { color: var(--muted); }
+
+  .controls {
+    display: flex;
+    gap: 10px;
+    margin-top: 14px;
+    flex-wrap: wrap;
+  }
+
+  .btn {
+    padding: 10px 20px;
+    border-radius: 7px;
+    border: none;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s;
+    letter-spacing: 0.05em;
+  }
+
+  .btn-primary {
+    background: var(--gold);
+    color: #0d0f14;
+  }
+  .btn-primary:hover { background: #e0bc60; }
+  .btn-primary:disabled { background: var(--gold-dim); opacity: 0.5; cursor: not-allowed; }
+
+  .btn-ghost {
+    background: transparent;
+    color: var(--muted);
+    border: 1px solid var(--border);
+  }
+  .btn-ghost:hover { color: var(--text); border-color: var(--muted); }
+
+  /* Mode selector */
+  .mode-row {
+    display: flex;
+    gap: 8px;
+    margin-top: 12px;
+    flex-wrap: wrap;
+  }
+
+  .mode-chip {
+    padding: 6px 14px;
+    border-radius: 20px;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--muted);
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .mode-chip.active {
+    background: var(--teal-dim);
+    border-color: var(--teal);
+    color: var(--teal);
+  }
+
+  /* Story output */
+  #output { display: none; }
+
+  .story-meta {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 20px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .story-meta .tag {
+    font-size: 10px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    padding: 4px 10px;
+    border-radius: 20px;
+    background: var(--gold-dim);
+    color: var(--gold);
+  }
+
+  .story-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--text);
+    margin-bottom: 6px;
+  }
+
+  /* Sentence cards */
+  .sentence-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    margin-bottom: 16px;
+    overflow: hidden;
+    animation: fadeUp 0.4s ease both;
+  }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(12px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .sentence-card:nth-child(2) { animation-delay: 0.05s; }
+  .sentence-card:nth-child(3) { animation-delay: 0.10s; }
+  .sentence-card:nth-child(4) { animation-delay: 0.15s; }
+  .sentence-card:nth-child(5) { animation-delay: 0.20s; }
+
+  .card-header {
+    padding: 14px 18px;
+    display: flex;
+    gap: 14px;
+    align-items: flex-start;
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+
+  .card-header:hover { background: rgba(255,255,255,0.02); }
+
+  .sentence-num {
+    font-size: 10px;
+    color: var(--gold);
+    background: rgba(201,168,76,0.12);
+    border: 1px solid var(--gold-dim);
+    border-radius: 4px;
+    padding: 3px 7px;
+    flex-shrink: 0;
+    margin-top: 2px;
+  }
+
+  .sentence-original {
+    font-family: 'Playfair Display', serif;
+    font-style: italic;
+    font-size: 15px;
+    color: var(--text);
+    line-height: 1.5;
+    flex: 1;
+  }
+
+  .expand-icon {
+    color: var(--muted);
+    font-size: 14px;
+    flex-shrink: 0;
+    margin-top: 2px;
+    transition: transform 0.25s;
+  }
+
+  .card-body {
+    display: none;
+    padding: 0 18px 18px;
+  }
+
+  .card-body.open { display: block; }
+  .card-header.open .expand-icon { transform: rotate(180deg); }
+
+  /* Darija block */
+  .darija-block {
+    background: rgba(62,207,176,0.06);
+    border: 1px solid var(--teal-dim);
+    border-radius: 8px;
+    padding: 14px 16px;
+    margin-bottom: 14px;
+  }
+
+  .darija-arabic {
+    font-family: var(--arabic-font);
+    font-size: 22px;
+    color: var(--teal);
+    text-align: right;
+    line-height: 1.8;
+    margin-bottom: 6px;
+  }
+
+  .darija-roman {
+    font-size: 13px;
+    color: var(--teal);
+    opacity: 0.75;
+    letter-spacing: 0.02em;
+  }
+
+  /* Section labels */
+  .section-label {
+    font-size: 9px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 10px;
+    margin-top: 16px;
+  }
+
+  /* Vocab pills */
+  .vocab-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .vocab-pill {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    padding: 8px 12px;
+    font-size: 12px;
+  }
+
+  .vocab-pill .v-en { color: var(--muted); font-size: 10px; margin-top: 3px; }
+  .vocab-pill .v-ar { font-family: var(--arabic-font); font-size: 16px; color: var(--gold); }
+  .vocab-pill .v-rom { color: var(--text); font-size: 11px; margin-top: 2px; }
+
+  /* Grammar note */
+  .grammar-note {
+    background: rgba(201,168,76,0.06);
+    border-left: 2px solid var(--gold-dim);
+    padding: 10px 14px;
+    border-radius: 0 6px 6px 0;
+    font-size: 12px;
+    color: var(--muted);
+    line-height: 1.6;
+    margin-top: 4px;
+  }
+
+  .grammar-note strong { color: var(--gold); }
+
+  /* Preaching tip */
+  .preaching-tip {
+    background: rgba(224,112,112,0.07);
+    border: 1px solid rgba(224,112,112,0.25);
+    border-radius: 8px;
+    padding: 10px 14px;
+    font-size: 12px;
+    color: #e09090;
+    line-height: 1.6;
+    margin-top: 4px;
+  }
+
+  .preaching-tip::before {
+    content: '🕊 ';
+  }
+
+  /* Loading state */
+  .loading-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px 18px;
+    margin-bottom: 12px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    color: var(--muted);
+    font-size: 12px;
+  }
+
+  .spinner {
+    width: 18px;
+    height: 18px;
+    border: 2px solid var(--border);
+    border-top-color: var(--gold);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+    flex-shrink: 0;
+  }
+
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* Progress bar */
+  .progress-bar {
+    height: 2px;
+    background: var(--border);
+    border-radius: 2px;
+    margin-bottom: 24px;
+    overflow: hidden;
+  }
+
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--gold-dim), var(--gold));
+    border-radius: 2px;
+    transition: width 0.4s ease;
+  }
+
+  /* Error */
+  .error-box {
+    background: rgba(224,112,112,0.1);
+    border: 1px solid rgba(224,112,112,0.3);
+    border-radius: 8px;
+    padding: 14px 18px;
+    color: var(--rose);
+    font-size: 13px;
+  }
+
+  /* Summary panel */
+  .summary-panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px;
+    margin-top: 28px;
+  }
+
+  .summary-panel h3 {
+    font-family: 'Playfair Display', serif;
+    font-size: 16px;
+    color: var(--gold);
+    margin-bottom: 14px;
+  }
+
+  .vocab-master-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+    gap: 8px;
+  }
+
+  .vocab-master-item {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    padding: 10px 12px;
+    font-size: 12px;
+  }
+
+  .vocab-master-item .ar { font-family: var(--arabic-font); font-size: 18px; color: var(--gold); direction: rtl; }
+  .vocab-master-item .rom { color: var(--teal); font-size: 11px; margin-top: 2px; }
+  .vocab-master-item .en { color: var(--muted); font-size: 11px; margin-top: 2px; }
+
+  /* API key notice */
+  .api-notice {
+    background: rgba(201,168,76,0.08);
+    border: 1px solid var(--gold-dim);
+    border-radius: 8px;
+    padding: 12px 16px;
+    font-size: 11px;
+    color: var(--gold);
+    margin-bottom: 18px;
+    line-height: 1.6;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <div class="logo">دارجة</div>
+    <div class="title-block">
+      <h1>Story Reader</h1>
+      <p>Learn Moroccan Darija through narrative</p>
+    </div>
+  </div>
+</header>
+
+<main>
+
+  <div class="input-zone">
+    <label>Article or Story (English)</label>
+    <textarea id="storyInput" placeholder="Paste any article, story, or text here…"></textarea>
+
+    <div class="section-label" style="margin-top:14px; margin-bottom:6px;">Learning Focus</div>
+    <div class="mode-row">
+      <button class="mode-chip active" data-mode="full">Full Analysis</button>
+      <button class="mode-chip" data-mode="vocab">Vocabulary Focus</button>
+      <button class="mode-chip" data-mode="preaching">Field Service Phrases</button>
+    </div>
+
+    <div class="controls">
+      <button class="btn btn-primary" id="analyzeBtn" onclick="analyze()">✦ Analyze in Darija</button>
+      <button class="btn btn-ghost" onclick="loadSample()">Load Sample</button>
+      <button class="btn btn-ghost" onclick="clearAll()">Clear</button>
+    </div>
+  </div>
+
+  <div id="output">
+    <div class="progress-bar"><div class="progress-fill" id="progressFill" style="width:0%"></div></div>
+    <div id="cardsContainer"></div>
+    <div id="summaryPanel"></div>
+  </div>
+
+</main>
+
+<script>
+const SAMPLE = `Quest for Harmony
+In a faraway land, there was a legend about a magical moonstone hidden in a secret temple. It was said to have the power to bring balance to the world. Brave explorers had tried to find it, but none had succeeded. One day, a young girl named Maya heard the legend and felt a strong pull to uncover the truth. With her trusty map in hand, Maya set off on her quest.
+The journey was full of challenges. Maya faced deep jungles, treacherous cliffs, and dark caves. But she didn't give up.
+With determination and courage, she pressed on.
+Finally, after many trials, Maya reached the forbidden temple. Inside, she found the legendary moonstone, glowing with a gentle light.`;
+
+let currentMode = 'full';
+let allVocab = [];
+
+document.querySelectorAll('.mode-chip').forEach(chip => {
+  chip.addEventListener('click', () => {
+    document.querySelectorAll('.mode-chip').forEach(c => c.classList.remove('active'));
+    chip.classList.add('active');
+    currentMode = chip.dataset.mode;
+  });
+});
+
+function loadSample() {
+  document.getElementById('storyInput').value = SAMPLE;
+}
+
+function clearAll() {
+  document.getElementById('storyInput').value = '';
+  document.getElementById('output').style.display = 'none';
+  document.getElementById('cardsContainer').innerHTML = '';
+  document.getElementById('summaryPanel').innerHTML = '';
+  allVocab = [];
+}
+
+function splitIntoSentences(text) {
+  // Remove title line if present, then split into sentences
+  const lines = text.split('\n').filter(l => l.trim());
+  const sentences = [];
+  let title = null;
+
+  for (const line of lines) {
+    // Detect title (short line without ending punctuation, or first short line)
+    if (!title && line.trim().split(' ').length <= 6 && !line.match(/[.!?]$/)) {
+      title = line.trim();
+      continue;
+    }
+    // Split line into sentences
+    const parts = line.match(/[^.!?]+[.!?]+/g) || [line];
+    parts.forEach(p => {
+      const s = p.trim();
+      if (s.length > 10) sentences.push(s);
+    });
+  }
+
+  // Deduplicate
+  const seen = new Set();
+  const unique = [];
+  for (const s of sentences) {
+    const key = s.toLowerCase().replace(/\s+/g, ' ');
+    if (!seen.has(key)) { seen.add(key); unique.push(s); }
+  }
+
+  return { title: title || 'Story', sentences: unique };
+}
+
+async function callClaude(prompt) {
+  const res = await fetch('https://api.anthropic.com/v1/messages', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      model: 'claude-sonnet-4-6',
+      max_tokens: 1000,
+      messages: [{ role: 'user', content: prompt }]
+    })
+  });
+  const data = await res.json();
+  if (data.error) throw new Error(data.error.message);
+  return data.content.map(b => b.text || '').join('');
+}
+
+async function analyzeSentence(sentence, index, mode) {
+  const modeInstructions = {
+    full: `Provide:
+1. Darija translation in Arabic script
+2. Romanized transliteration (using French phonetics since learner speaks French)
+3. Key vocabulary: 3-5 important words with Arabic, romanization, English meaning
+4. One short grammar note (1-2 sentences)
+5. If any concept relates to spiritual conversations or door-to-door preaching work (as a Jehovah's Witness), add a "Preaching tip" with a useful related Darija phrase`,
+
+    vocab: `Provide:
+1. Darija translation in Arabic script
+2. Romanized transliteration (French phonetics)
+3. ALL vocabulary words with Arabic, romanization, English meaning (be thorough)`,
+
+    preaching: `Provide:
+1. Darija translation in Arabic script
+2. Romanized transliteration (French phonetics)
+3. 1-2 vocabulary words most useful for door-to-door ministry
+4. A "Preaching connection": how to use this sentence pattern or vocabulary in a spiritual conversation with Moroccan people`
+  };
+
+  const prompt = `You are a Moroccan Darija language teacher for a French-speaking Jehovah's Witness learning Darija for preaching work.
+
+Sentence to analyze: "${sentence}"
+
+${modeInstructions[mode]}
+
+Respond ONLY with valid JSON, no markdown, no explanation. Use this exact structure:
+{
+  "darija_arabic": "الترجمة بالدارجة",
+  "darija_roman": "romanized transliteration",
+  "vocab": [
+    {"ar": "كلمة", "rom": "kalima", "en": "word"}
+  ],
+  "grammar": "Grammar note here (or null if vocab-only mode)",
+  "preaching_tip": "Preaching tip or connection here (or null if not applicable)"
+}`;
+
+  const raw = await callClaude(prompt);
+  const clean = raw.replace(/```json|```/g, '').trim();
+  return JSON.parse(clean);
+}
+
+function buildLoadingCard(sentence, index) {
+  return `
+    <div class="loading-card" id="loading-${index}">
+      <div class="spinner"></div>
+      <span>${index + 1}. "${sentence.substring(0, 60)}${sentence.length > 60 ? '…' : ''}"</span>
+    </div>`;
+}
+
+function buildSentenceCard(sentence, data, index) {
+  const vocabHTML = (data.vocab || []).map(v => `
+    <div class="vocab-pill">
+      <div class="v-ar">${v.ar}</div>
+      <div class="v-rom">${v.rom}</div>
+      <div class="v-en">${v.en}</div>
+    </div>`).join('');
+
+  const grammarHTML = data.grammar ? `
+    <div class="section-label">Grammar Note</div>
+    <div class="grammar-note">${data.grammar}</div>` : '';
+
+  const preachingHTML = data.preaching_tip ? `
+    <div class="section-label">Preaching Connection</div>
+    <div class="preaching-tip">${data.preaching_tip}</div>` : '';
+
+  return `
+    <div class="sentence-card" style="animation-delay:${index * 0.06}s">
+      <div class="card-header" onclick="toggleCard(this)">
+        <span class="sentence-num">${String(index + 1).padStart(2, '0')}</span>
+        <span class="sentence-original">${sentence}</span>
+        <span class="expand-icon">▾</span>
+      </div>
+      <div class="card-body">
+        <div class="darija-block">
+          <div class="darija-arabic">${data.darija_arabic}</div>
+          <div class="darija-roman">${data.darija_roman}</div>
+        </div>
+        ${vocabHTML ? `<div class="section-label">Key Vocabulary</div><div class="vocab-grid">${vocabHTML}</div>` : ''}
+        ${grammarHTML}
+        ${preachingHTML}
+      </div>
+    </div>`;
+}
+
+function toggleCard(header) {
+  header.classList.toggle('open');
+  header.nextElementSibling.classList.toggle('open');
+}
+
+function buildSummary(vocab) {
+  if (!vocab.length) return '';
+  const unique = [];
+  const seen = new Set();
+  for (const v of vocab) {
+    if (!seen.has(v.rom)) { seen.add(v.rom); unique.push(v); }
+  }
+  const items = unique.map(v => `
+    <div class="vocab-master-item">
+      <div class="ar">${v.ar}</div>
+      <div class="rom">${v.rom}</div>
+      <div class="en">${v.en}</div>
+    </div>`).join('');
+  return `
+    <div class="summary-panel">
+      <h3>✦ Story Vocabulary (${unique.length} words)</h3>
+      <div class="vocab-master-grid">${items}</div>
+    </div>`;
+}
+
+async function analyze() {
+  const text = document.getElementById('storyInput').value.trim();
+  if (!text) return;
+
+  const btn = document.getElementById('analyzeBtn');
+  btn.disabled = true;
+  btn.textContent = '⟳ Analyzing…';
+
+  const container = document.getElementById('cardsContainer');
+  const summaryPanel = document.getElementById('summaryPanel');
+  container.innerHTML = '';
+  summaryPanel.innerHTML = '';
+  allVocab = [];
+
+  document.getElementById('output').style.display = 'block';
+  const progressFill = document.getElementById('progressFill');
+  progressFill.style.width = '0%';
+
+  const { title, sentences } = splitIntoSentences(text);
+
+  // Show title
+  container.innerHTML = `
+    <div class="story-meta">
+      <span class="tag">Story</span>
+      <span class="story-title">${title}</span>
+    </div>`;
+
+  // Show loading placeholders
+  const loadersHTML = sentences.map((s, i) => buildLoadingCard(s, i)).join('');
+  container.innerHTML += loadersHTML;
+
+  // Process each sentence
+  for (let i = 0; i < sentences.length; i++) {
+    try {
+      const data = await analyzeSentence(sentences[i], i, currentMode);
+
+      // Replace loader
+      const loader = document.getElementById(`loading-${i}`);
+      const cardHTML = buildSentenceCard(sentences[i], data, i);
+      const temp = document.createElement('div');
+      temp.innerHTML = cardHTML;
+      loader.replaceWith(temp.firstElementChild);
+
+      // Collect vocab
+      if (data.vocab) allVocab.push(...data.vocab);
+
+      // Update progress
+      progressFill.style.width = `${Math.round((i + 1) / sentences.length * 100)}%`;
+
+    } catch (err) {
+      const loader = document.getElementById(`loading-${i}`);
+      loader.innerHTML = `<div class="error-box">Error analyzing sentence ${i + 1}: ${err.message}</div>`;
+    }
+  }
+
+  // Show summary
+  summaryPanel.innerHTML = buildSummary(allVocab);
+
+  btn.disabled = false;
+  btn.textContent = '✦ Analyze in Darija';
+}
+</script>
+</body>
+</html>
